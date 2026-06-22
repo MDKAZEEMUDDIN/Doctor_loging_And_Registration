@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="card dashboard">
+    <div class="logo">
+      <h1>Welcome!</h1>
+      <p>You are logged in successfully</p>
+    </div>
+
+    <div class="profile-box">
+      <div><strong>Name:</strong> <span id="userName"></span></div>
+      <div><strong>Email:</strong> <span id="userEmail"></span></div>
+      <div><strong>Role:</strong> <span id="userRole"></span></div>
+      <div id="extraInfo"></div>
+    </div>
+
+    <h3 style="font-size: 0.95rem; margin-bottom: 8px; color: #37474f;">Dashboard data</h3>
+    <pre id="dashboardData" style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:0.8rem;overflow:auto;max-height:200px;"></pre>
+
+    <button type="button" id="logoutBtn" class="btn btn-secondary">Logout</button>
+    <div class="links">
+      <a href="/index.html">Back to home</a>
+    </div>
+  </div>
+  <script src="/js/auth.js"></script>
+  <script>setupDashboard();</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "typescript.tsconfig": "tsconfig.json",
+  "typescript.preferences.includePackageJsonAutoImports": "on",
+  "debug.javascript.autoAttachFilter": "onlyWithFlag",
+  "debug.javascript.autoAttachChildProcesses": true,
+  "debug.javascript.unmapMissingSources": true,
+  "debug.openDebug": "openOnDebugBreak",
+  "debug.onTaskErrors": "showErrors"
+}

@@ -1,0 +1,38 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "npm",
+      "script": "build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$tsc"],
+      "label": "npm: build"
+    },
+    {
+      "type": "npm",
+      "script": "open:docs",
+      "label": "npm: open:docs",
+      "problemMatcher": []
+    },
+    {
+      "type": "npm",
+      "script": "start:debug:server",
+      "label": "npm: start:debug:server",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "typescript",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Starting NestJS in debug mode|Starting compilation",
+          "endsPattern": "Debugger listening on ws://127\\.0\\.0\\.1:9229"
+        }
+      }
+    }
+  ]
+}

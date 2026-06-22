@@ -1,0 +1,69 @@
+/**
+ * Controller: AppointmentsController — CRUD HTTP routes for appointments.
+ */
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { SafeUser } from '../users/entities/user.entity';
+import { CreateAppointmentDto } from '../appointments/dto/create-appointment.dto';
+import { UpdateAppointmentDto } from '../appointments/dto/update-appointment.dto';
+import { AppointmentsService } from '../services/appointments.service';
+
+@ApiTags('Appointments')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('appointments')
+export class AppointmentsController {
+  constructor(private appointmentsService: AppointmentsService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create appointment (doctor or patient)' })
+  create(
+    @Body() dto: CreateAppointmentDto,
+    @CurrentUser() user: SafeUser,
+  ) {
+    return this.appointmentsService.create(dto, user);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'List appointments for logged-in user' })
+  findAll(@CurrentUser() user: SafeUser) {
+    return this.appointmentsService.findAll(user);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get appointment by id' })
+  findOne(@Param('id') id: string, @CurrentUser() user: SafeUser) {
+    return this.appointmentsService.findOne(id, user);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update appointment' })
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateAppointmentDto,
+    @CurrentUser() user: SafeUser,
+  ) {
+    return this.appointmentsService.update(id, dto, user);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete appointment' })
+  remove(@Param('id') id: string, @CurrentUser() user: SafeUser) {
+    return this.appointmentsService.remove(id, user);
+  }
+}
