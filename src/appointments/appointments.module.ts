@@ -2,11 +2,13 @@
  * Module: AppointmentsModule — appointment CRUD feature.
  */
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { AppointmentsController } from '../controllers/appointments.controller';
 import { AppointmentsRepository } from '../repositories/appointments.repository';
 import { AppointmentsService } from '../services/appointments.service';
 
 @Module({
+  imports: [AuthModule],
   controllers: [AppointmentsController],
   providers: [AppointmentsRepository, AppointmentsService],
   exports: [AppointmentsService],

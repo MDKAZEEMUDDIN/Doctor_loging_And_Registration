@@ -1,14 +1,12 @@
-/**
- * Controller: AuthController — register and login (doctor & patient).
- */
 import { Body, Controller, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '../common/enums/role.enum';
 import { LoginDto } from '../auth/dto/login.dto';
 import { RegisterDoctorDto } from '../auth/dto/register-doctor.dto';
 import { RegisterPatientDto } from '../auth/dto/register-patient.dto';
 import { AuthService } from '../services/auth.service';
 
+@ApiBearerAuth()
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
