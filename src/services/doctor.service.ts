@@ -3,7 +3,7 @@
  */
 import { Injectable } from '@nestjs/common';
 import { AppointmentsService } from '../services/appointments.service';
-import { SafeUser } from '../users/entities/user.entity';
+import { SafeUser } from '../entities/user.entity';
 import { UsersService } from '../services/users.service';
 import { DoctorRepository } from '../repositories/doctor.repository';
 
@@ -16,7 +16,7 @@ export class DoctorService {
   ) {}
 
   async getProfile(user: SafeUser) {
-    const doctor = this.doctorRepository.findByIdOrFail(user.id);
+    const doctor = await this.doctorRepository.findByIdOrFail(user.id);
     const appointments = await this.appointmentsService.findAll(user);
     return {
       profile: this.usersService.sanitize(doctor),

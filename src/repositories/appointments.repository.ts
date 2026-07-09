@@ -1,64 +1,48 @@
 /**
- * Repository: AppointmentsRepository — in-memory appointment data access.
+ * Repository: AppointmentsRepository — TypeORM appointment data access.
  */
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { AppointmentStatus } from '../common/enums/appointment-status.enum';
-import { Appointment } from '../appointments/entities/appointment.entity';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Appointment } from '../entities/appointment.entity';
 
 @Injectable()
-export class AppointmentsRepository implements OnModuleInit {
-  private appointments: Appointment[] = [];
+export class AppointmentsRepository {
+  constructor(
+    @InjectRepository(Appointment)
+    private readonly appointmentRepository: Repository<Appointment>,
+  ) {}
 
-  onModuleInit() {
-    const now = new Date();
-    this.appointments = [
-      {
-        id: '1',
-        doctorId: '1',
-        patientId: '2',
-        appointmentDate: '2026-06-01',
-        time: '10:00 AM',
-        reason: 'Cardiology checkup',
-        status: AppointmentStatus.SCHEDULED,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ];
+  async findAll(): Promise<Appointment[]> {
+    return await this.appointmentRepository.find();
   }
 
-  findAll(): Appointment[] {
-    return [...this.appointments];
+  async findByDoctorId(doctorId: number): Promise<Appointment[]> {
+    return await this.appointmentRepository.findBy({ doctorId });
   }
 
-  findByDoctorId(doctorId: string): Appointment[] {
-    return this.appointments.filter((a) => a.doctorId === doctorId);
+  async findByPatientId(patientId: number): Promise<Appointment[]> {
+    return await this.appointmentRepository.findBy({ patientId });
   }
 
-  findByPatientId(patientId: string): Appointment[] {
-    return this.appointments.filter((a) => a.patientId === patientId);
+  async findById(id: number): Promise<Appointment | null> {
+    return await this.appointmentRepository.findOneBy({ id });
   }
 
-  findById(id: string): Appointment | undefined {
-    return this.appointments.find((a) => a.id === id);
+  async create(appointment: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>): Promise<Appointment> {
+    const newAppointment = this.appointmentRepository.create(appointment);
+    return await this.appointmentRepository.save(newAppointment);
   }
 
-  create(appointment: Appointment): Appointment {
-    this.appointments.push(appointment);
-    return appointment;
+  async update(id: number, data: Partial<Appointment>): Promise<Appointment | null> {
+    const appointment = await this.findById(id);
+    if (!appointment) return null;
+    await this.appointmentRepository.update(id, data);
+    return await this.findById(id);
   }
 
-  update(id: string, data: Partial<Appointment>): Appointment | undefined {
-    const appointment = this.findById(id);
-    if (!appointment) {
-      return undefined;
-    }
-    Object.assign(appointment, data, { updatedAt: new Date() });
-    return appointment;
-  }
-
-  delete(id: string): boolean {
-    const lengthBefore = this.appointments.length;
-    this.appointments = this.appointments.filter((a) => a.id !== id);
-    return this.appointments.length < lengthBefore;
+  async delete(id: number): Promise<boolean> {
+    const result = await this.appointmentRepository.delete(id);
+    return result.affected !== 0;
   }
 }

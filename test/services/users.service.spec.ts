@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from '../../src/services/users.service';
 import { UsersRepository } from '../../src/repositories/users.repository';
 import { Role } from '../../src/common/enums/role.enum';
-import { User } from '../../src/users/entities/user.entity';
+import { User } from '../../src/entities/user.entity';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -15,11 +15,11 @@ describe('UsersService', () => {
         {
           provide: UsersRepository,
           useValue: {
-            setUsers: jest.fn(),
-            findByEmail: jest.fn().mockResolvedValue(undefined) as any,
-            findById: jest.fn().mockResolvedValue(undefined) as any,
-            findByRole: jest.fn().mockResolvedValue([]) as any,
-            create: jest.fn().mockResolvedValue({} as any) as any,
+            findAll: jest.fn().mockResolvedValue([]),
+            findByEmail: jest.fn().mockResolvedValue(null),
+            findById: jest.fn().mockResolvedValue(null),
+            findByRole: jest.fn().mockResolvedValue([]),
+            create: jest.fn().mockResolvedValue({} as User),
           },
         },
       ],
@@ -36,70 +36,52 @@ describe('UsersService', () => {
   describe('onModuleInit', () => {
     it('should seed demo users on module init', async () => {
       await service.onModuleInit();
-      expect(usersRepository.setUsers).toHaveBeenCalled();
-      expect(usersRepository.setUsers).toHaveBeenCalledWith(
-        expect.arrayContaining([
-          expect.objectContaining({
-            email: 'dr.smith@clinic.com',
-            role: Role.DOCTOR,
-          }),
-          expect.objectContaining({
-            email: 'jane.doe@email.com',
-            role: Role.PATIENT,
-          }),
-        ]),
-      );
+      expect(usersRepository.create).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('findByEmail', () => {
     it('should find user by email', async () => {
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'test@example.com',
         password: 'hash',
         name: 'Test User',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
-      // @ts-ignore
       jest.spyOn(usersRepository, 'findByEmail').mockResolvedValue(user);
       const result = await service.findByEmail('test@example.com');
       expect(result).toEqual(user);
       expect(usersRepository.findByEmail).toHaveBeenCalledWith('test@example.com');
     });
 
-    it('should return undefined if email not found', async () => {
-      // @ts-ignore
-      jest.spyOn(usersRepository, 'findByEmail').mockResolvedValue(undefined);
+    it('should return null if email not found', async () => {
+      jest.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
       const result = await service.findByEmail('notfound@example.com');
-      expect(result).toBeUndefined();
+      expect(result).toBeNull();
     });
   });
 
   describe('findById', () => {
     it('should find user by id', async () => {
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'test@example.com',
         password: 'hash',
         name: 'Test User',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
-      // @ts-ignore
       jest.spyOn(usersRepository, 'findById').mockResolvedValue(user);
-      const result = await service.findById('1');
+      const result = await service.findById(1);
       expect(result).toEqual(user);
     });
 
-    it('should return undefined if id not found', async () => {
-      // @ts-ignore
-      jest.spyOn(usersRepository, 'findById').mockResolvedValue(undefined);
-      const result = await service.findById('999');
-      expect(result).toBeUndefined();
+    it('should return null if id not found', async () => {
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(null);
+      const result = await service.findById(999);
+      expect(result).toBeNull();
     });
   });
 
@@ -107,16 +89,14 @@ describe('UsersService', () => {
     it('should find users by role', async () => {
       const users: User[] = [
         {
-          id: '1',
+          id: 1,
           email: 'patient@example.com',
           password: 'hash',
           name: 'Patient',
           role: Role.PATIENT,
-          createdAt: new Date(),
         },
       ];
 
-      // @ts-ignore
       jest.spyOn(usersRepository, 'findByRole').mockResolvedValue(users);
       const result = await service.findAllByRole(Role.PATIENT);
       expect(result).toEqual(users);
@@ -134,15 +114,13 @@ describe('UsersService', () => {
       };
 
       const createdUser: User = {
-        id: '1',
+        id: 1,
         email: 'new@example.com',
         password: 'hash',
         name: 'New User',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
-      // @ts-ignore
       jest.spyOn(usersRepository, 'create').mockResolvedValue(createdUser);
       const result = await service.create(newUser);
       expect(result).toEqual(createdUser);
@@ -153,12 +131,11 @@ describe('UsersService', () => {
   describe('sanitize', () => {
     it('should remove password from user object', () => {
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'test@example.com',
         password: 'secret123',
         name: 'Test User',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
       const result = service.sanitize(user);
@@ -169,12 +146,11 @@ describe('UsersService', () => {
 
     it('should preserve all other properties', () => {
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'test@example.com',
         password: 'secret123',
         name: 'Test User',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
       const result = service.sanitize(user);

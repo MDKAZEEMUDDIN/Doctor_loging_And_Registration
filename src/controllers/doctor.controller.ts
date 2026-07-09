@@ -12,7 +12,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Role } from '../common/enums/role.enum';
-import { SafeUser } from '../users/entities/user.entity';
+import { SafeUser } from '../entities/user.entity';
 import { DoctorService } from '../services/doctor.service';
 
 @ApiTags('Doctor')

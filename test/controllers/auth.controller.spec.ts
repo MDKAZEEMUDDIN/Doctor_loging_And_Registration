@@ -41,7 +41,7 @@ describe('AuthController', () => {
 
       const expectedResult = {
         access_token: 'jwt_token',
-        user: { id: '1', email: 'doctor@example.com', name: 'Dr. Smith', role: Role.DOCTOR },
+        user: { id: 1, email: 'doctor@example.com', name: 'Dr. Smith', role: Role.DOCTOR },
       };
 
       jest.spyOn(authService, 'registerDoctor').mockResolvedValue(expectedResult);
@@ -58,7 +58,7 @@ describe('AuthController', () => {
 
       const expectedResult = {
         access_token: 'jwt_token',
-        user: { id: '1', email: 'doctor@example.com', name: 'Dr. Smith', role: Role.DOCTOR },
+        user: { id: 1, email: 'doctor@example.com', name: 'Dr. Smith', role: Role.DOCTOR },
       };
 
       jest.spyOn(authService, 'login').mockResolvedValue(expectedResult);
@@ -80,7 +80,7 @@ describe('AuthController', () => {
 
       const expectedResult = {
         access_token: 'jwt_token',
-        user: { id: '2', email: 'patient@example.com', name: 'Jane Doe', role: Role.PATIENT },
+        user: { id: 2, email: 'patient@example.com', name: 'Jane Doe', role: Role.PATIENT },
       };
 
       jest.spyOn(authService, 'registerPatient').mockResolvedValue(expectedResult);
@@ -97,7 +97,7 @@ describe('AuthController', () => {
 
       const expectedResult = {
         access_token: 'jwt_token',
-        user: { id: '2', email: 'patient@example.com', name: 'Jane Doe', role: Role.PATIENT },
+        user: { id: 2, email: 'patient@example.com', name: 'Jane Doe', role: Role.PATIENT },
       };
 
       jest.spyOn(authService, 'login').mockResolvedValue(expectedResult);

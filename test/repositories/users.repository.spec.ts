@@ -1,14 +1,31 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { UsersRepository } from '../../src/repositories/users.repository';
 import { Role } from '../../src/common/enums/role.enum';
-import { User } from '../../src/users/entities/user.entity';
+import { User } from '../../src/entities/user.entity';
 
 describe('UsersRepository', () => {
   let repository: UsersRepository;
+  let mockUserRepository: Partial<Repository<User>>;
 
   beforeEach(async () => {
+    mockUserRepository = {
+      find: jest.fn(),
+      findOneBy: jest.fn(),
+      findBy: jest.fn(),
+      create: jest.fn(),
+      save: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
-      providers: [UsersRepository],
+      providers: [
+        UsersRepository,
+        {
+          provide: getRepositoryToken(User),
+          useValue: mockUserRepository,
+        },
+      ],
     }).compile();
 
     repository = module.get<UsersRepository>(UsersRepository);
@@ -18,196 +35,111 @@ describe('UsersRepository', () => {
     expect(repository).toBeDefined();
   });
 
-  describe('setUsers', () => {
-    it('should set users array', () => {
-      const users: User[] = [
-        {
-          id: '1',
-          email: 'test@example.com',
-          password: 'hash',
-          name: 'Test User',
-          role: Role.PATIENT,
-          createdAt: new Date(),
-        },
-      ];
-      repository.setUsers(users);
-      expect(repository['users']).toEqual(users);
-    });
-  });
-
   describe('findAll', () => {
-    it('should return a copy of users array', () => {
+    it('should return all users', async () => {
       const users: User[] = [
         {
-          id: '1',
+          id: 1,
           email: 'test@example.com',
           password: 'hash',
           name: 'Test User',
           role: Role.PATIENT,
-          createdAt: new Date(),
         },
       ];
-      repository.setUsers(users);
-      const result = repository.findAll();
+      (mockUserRepository.find as jest.Mock).mockResolvedValue(users);
+      
+      const result = await repository.findAll();
       expect(result).toEqual(users);
-      expect(result).not.toBe(users); // Should be a copy
-    });
-
-    it('should return empty array when no users', () => {
-      const result = repository.findAll();
-      expect(result).toEqual([]);
+      expect(mockUserRepository.find).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('findByEmail', () => {
-    beforeEach(() => {
-      const users: User[] = [
-        {
-          id: '1',
-          email: 'test@example.com',
-          password: 'hash',
-          name: 'Test User',
-          role: Role.PATIENT,
-          createdAt: new Date(),
-        },
-        {
-          id: '2',
-          email: 'doctor@example.com',
-          password: 'hash',
-          name: 'Doctor',
-          role: Role.DOCTOR,
-          specialty: 'Cardiology',
-          createdAt: new Date(),
-        },
-      ];
-      repository.setUsers(users);
+    it('should find user by email', async () => {
+      const user: User = {
+        id: 1,
+        email: 'test@example.com',
+        password: 'hash',
+        name: 'Test User',
+        role: Role.PATIENT,
+      };
+      (mockUserRepository.findOneBy as jest.Mock).mockResolvedValue(user);
+      
+      const result = await repository.findByEmail('test@example.com');
+      expect(result).toEqual(user);
+      expect(mockUserRepository.findOneBy).toHaveBeenCalledWith({ email: 'test@example.com' });
     });
 
-    it('should find user by email', () => {
-      const result = repository.findByEmail('test@example.com');
-      expect(result).toBeDefined();
-      expect(result?.email).toBe('test@example.com');
-    });
-
-    it('should return undefined if email not found', () => {
-      const result = repository.findByEmail('notfound@example.com');
-      expect(result).toBeUndefined();
+    it('should return null if email not found', async () => {
+      (mockUserRepository.findOneBy as jest.Mock).mockResolvedValue(null);
+      
+      const result = await repository.findByEmail('notfound@example.com');
+      expect(result).toBeNull();
     });
   });
 
   describe('findById', () => {
-    beforeEach(() => {
-      const users: User[] = [
-        {
-          id: '1',
-          email: 'test@example.com',
-          password: 'hash',
-          name: 'Test User',
-          role: Role.PATIENT,
-          createdAt: new Date(),
-        },
-      ];
-      repository.setUsers(users);
+    it('should find user by id', async () => {
+      const user: User = {
+        id: 1,
+        email: 'test@example.com',
+        password: 'hash',
+        name: 'Test User',
+        role: Role.PATIENT,
+      };
+      (mockUserRepository.findOneBy as jest.Mock).mockResolvedValue(user);
+      
+      const result = await repository.findById(1);
+      expect(result).toEqual(user);
+      expect(mockUserRepository.findOneBy).toHaveBeenCalledWith({ id: 1 });
     });
 
-    it('should find user by id', () => {
-      const result = repository.findById('1');
-      expect(result).toBeDefined();
-      expect(result?.id).toBe('1');
-    });
-
-    it('should return undefined if id not found', () => {
-      const result = repository.findById('999');
-      expect(result).toBeUndefined();
+    it('should return null if id not found', async () => {
+      (mockUserRepository.findOneBy as jest.Mock).mockResolvedValue(null);
+      
+      const result = await repository.findById(999);
+      expect(result).toBeNull();
     });
   });
 
   describe('findByRole', () => {
-    beforeEach(() => {
+    it('should find users by role', async () => {
       const users: User[] = [
         {
-          id: '1',
+          id: 1,
           email: 'patient@example.com',
           password: 'hash',
           name: 'Patient',
           role: Role.PATIENT,
-          createdAt: new Date(),
-        },
-        {
-          id: '2',
-          email: 'doctor@example.com',
-          password: 'hash',
-          name: 'Doctor',
-          role: Role.DOCTOR,
-          specialty: 'Cardiology',
-          createdAt: new Date(),
-        },
-        {
-          id: '3',
-          email: 'patient2@example.com',
-          password: 'hash',
-          name: 'Patient 2',
-          role: Role.PATIENT,
-          createdAt: new Date(),
         },
       ];
-      repository.setUsers(users);
-    });
-
-    it('should find users by role', () => {
-      const patients = repository.findByRole(Role.PATIENT);
-      expect(patients).toHaveLength(2);
-      expect(patients.every(u => u.role === Role.PATIENT)).toBe(true);
-
-      const doctors = repository.findByRole(Role.DOCTOR);
-      expect(doctors).toHaveLength(1);
-      expect(doctors[0].role).toBe(Role.DOCTOR);
-    });
-
-    it('should return empty array for non-existent role', () => {
-      const result = repository.findByRole(Role.PATIENT);
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBe(true);
+      (mockUserRepository.findBy as jest.Mock).mockResolvedValue(users);
+      
+      const result = await repository.findByRole(Role.PATIENT);
+      expect(result).toEqual(users);
+      expect(mockUserRepository.findBy).toHaveBeenCalledWith({ role: Role.PATIENT });
     });
   });
 
   describe('create', () => {
-    it('should create a new user with auto-generated id and createdAt', () => {
+    it('should create a new user', async () => {
       const newUser = {
         email: 'new@example.com',
         password: 'hash',
         name: 'New User',
         role: Role.PATIENT,
-        dateOfBirth: '1990-01-01',
       };
-
-      const result = repository.create(newUser);
-      expect(result).toBeDefined();
-      expect(result.id).toBe('1');
-      expect(result.email).toBe('new@example.com');
-      expect(result.createdAt).toBeInstanceOf(Date);
-    });
-
-    it('should increment id for subsequent users', () => {
-      const user1 = {
-        email: 'user1@example.com',
-        password: 'hash',
-        name: 'User 1',
-        role: Role.PATIENT,
-        createdAt: new Date(),
+      const createdUser: User = {
+        id: 1,
+        ...newUser,
       };
-      const user2 = {
-        email: 'user2@example.com',
-        password: 'hash',
-        name: 'User 2',
-        role: Role.PATIENT,
-        createdAt: new Date(),
-      };
-
-      const result1 = repository.create(user1);
-      const result2 = repository.create(user2);
-      expect(result1.id).toBe('1');
-      expect(result2.id).toBe('2');
+      (mockUserRepository.create as jest.Mock).mockReturnValue(createdUser);
+      (mockUserRepository.save as jest.Mock).mockResolvedValue(createdUser);
+      
+      const result = await repository.create(newUser);
+      expect(result).toEqual(createdUser);
+      expect(mockUserRepository.create).toHaveBeenCalledWith(newUser);
+      expect(mockUserRepository.save).toHaveBeenCalledWith(createdUser);
     });
   });
 });

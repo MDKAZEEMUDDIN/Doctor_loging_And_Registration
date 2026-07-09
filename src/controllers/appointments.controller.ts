@@ -21,7 +21,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Role } from '../common/enums/role.enum';
-import { SafeUser } from '../users/entities/user.entity';
+import { SafeUser } from '../entities/user.entity';
 import { CreateAppointmentDto } from '../appointments/dto/create-appointment.dto';
 import { UpdateAppointmentDto } from '../appointments/dto/update-appointment.dto';
 import { AppointmentsService } from '../services/appointments.service';
@@ -52,7 +52,7 @@ export class AppointmentsController {
   @Get(':id')
   @ApiOperation({ summary: 'Get appointment by id' })
   findOne(@Param('id') id: string, @CurrentUser() user: SafeUser) {
-    return this.appointmentsService.findOne(id, user);
+    return this.appointmentsService.findOne(parseInt(id), user);
   }
 
   @Patch(':id')
@@ -62,12 +62,12 @@ export class AppointmentsController {
     @Body() dto: UpdateAppointmentDto,
     @CurrentUser() user: SafeUser,
   ) {
-    return this.appointmentsService.update(id, dto, user);
+    return this.appointmentsService.update(parseInt(id), dto, user);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete appointment' })
   remove(@Param('id') id: string, @CurrentUser() user: SafeUser) {
-    return this.appointmentsService.remove(id, user);
+    return this.appointmentsService.remove(parseInt(id), user);
   }
 }

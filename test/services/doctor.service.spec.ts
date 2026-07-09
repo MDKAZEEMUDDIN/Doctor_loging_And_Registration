@@ -3,9 +3,9 @@ import { DoctorService } from '../../src/services/doctor.service';
 import { DoctorRepository } from '../../src/repositories/doctor.repository';
 import { UsersService } from '../../src/services/users.service';
 import { AppointmentsService } from '../../src/services/appointments.service';
-import { SafeUser } from '../../src/users/entities/user.entity';
+import { SafeUser, User } from '../../src/entities/user.entity';
 import { Role } from '../../src/common/enums/role.enum';
-import { Appointment } from '../../src/appointments/entities/appointment.entity';
+import { Appointment } from '../../src/entities/appointment.entity';
 
 describe('DoctorService', () => {
   let service: DoctorService;
@@ -51,34 +51,40 @@ describe('DoctorService', () => {
   describe('getProfile', () => {
     it('should return doctor profile and appointments', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
       };
 
-      const doctor: SafeUser = {
-        id: '1',
+      const doctor: User = {
+        id: 1,
         email: 'doctor@example.com',
+        password: 'hashed',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
       };
 
+      const doctorSanitized: SafeUser = {
+        id: 1,
+        email: 'doctor@example.com',
+        name: 'Dr. Smith',
+        role: Role.DOCTOR,
+        specialty: 'Cardiology',
+      };
       const appointments: Appointment[] = [];
 
-      // @ts-ignore
-      jest.spyOn(doctorRepository, 'findByIdOrFail').mockReturnValue(doctor);
-      jest.spyOn(usersService, 'sanitize').mockReturnValue(doctor);
-      // @ts-ignore
+      jest.spyOn(doctorRepository, 'findByIdOrFail').mockResolvedValue(doctor);
+      jest.spyOn(usersService, 'sanitize').mockReturnValue(doctorSanitized);
       jest.spyOn(appointmentsService, 'findAll').mockResolvedValue(appointments);
 
       const result = await service.getProfile(user);
       expect(result).toEqual({
-        profile: doctor,
+        profile: doctorSanitized,
         appointments: appointments,
       });
-      expect(doctorRepository.findByIdOrFail).toHaveBeenCalledWith('1');
+      expect(doctorRepository.findByIdOrFail).toHaveBeenCalledWith(1);
       expect(usersService.sanitize).toHaveBeenCalledWith(doctor);
       expect(appointmentsService.findAll).toHaveBeenCalledWith(user);
     });

@@ -3,8 +3,8 @@ import { AppointmentsService } from '../../src/services/appointments.service';
 import { AppointmentsRepository } from '../../src/repositories/appointments.repository';
 import { UsersService } from '../../src/services/users.service';
 import { Role } from '../../src/common/enums/role.enum';
-import { SafeUser } from '../../src/users/entities/user.entity';
-import { Appointment } from '../../src/appointments/entities/appointment.entity';
+import { SafeUser, User } from '../../src/entities/user.entity';
+import { Appointment } from '../../src/entities/appointment.entity';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AppointmentStatus } from '../../src/common/enums/appointment-status.enum';
 
@@ -20,7 +20,7 @@ describe('AppointmentsService', () => {
         {
           provide: AppointmentsRepository,
           useValue: {
-            findAll: jest.fn().mockReturnValue([]),
+            findAll: jest.fn(),
             findByDoctorId: jest.fn(),
             findByPatientId: jest.fn(),
             findById: jest.fn(),
@@ -50,39 +50,41 @@ describe('AppointmentsService', () => {
   describe('create', () => {
     it('should create a new appointment', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
       };
 
       const createDto = {
-        doctorId: '1',
-        patientId: '2',
+        doctorId: 1,
+        patientId: 2,
         appointmentDate: '2026-06-01',
         time: '10:00 AM',
         reason: 'Checkup',
       };
 
-      const doctor: SafeUser = {
-        id: '1',
+      const doctor: User = {
+        id: 1,
         email: 'doctor@example.com',
+        password: 'hashed',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
       };
 
-      const patient: SafeUser = {
-        id: '2',
+      const patient: User = {
+        id: 2,
         email: 'patient@example.com',
+        password: 'hashed',
         name: 'Jane Doe',
         role: Role.PATIENT,
       };
 
       const expectedResult: Appointment = {
-        id: '1',
-        doctorId: '1',
-        patientId: '2',
+        id: 1,
+        doctorId: 1,
+        patientId: 2,
         appointmentDate: '2026-06-01',
         time: '10:00 AM',
         reason: 'Checkup',
@@ -92,16 +94,11 @@ describe('AppointmentsService', () => {
       };
 
       // Mock the usersService.findById to return doctor then patient
-      let callCount = 0;
-      // @ts-ignore
-      jest.spyOn(usersService, 'findById').mockImplementation((id: string) => {
-        callCount++;
-        if (callCount === 1) return doctor; // First call for doctor
-        if (callCount === 2) return patient; // Second call for patient
-        return undefined;
-      });
+      jest.spyOn(usersService, 'findById')
+        .mockResolvedValueOnce(doctor) // First call for doctor
+        .mockResolvedValueOnce(patient); // Second call for patient
 
-      jest.spyOn(appointmentsRepository, 'create').mockReturnValue(expectedResult);
+      jest.spyOn(appointmentsRepository, 'create').mockResolvedValue(expectedResult);
 
       const result = await service.create(createDto, user);
       expect(result).toEqual(expectedResult);
@@ -112,7 +109,7 @@ describe('AppointmentsService', () => {
   describe('findAll', () => {
     it('should return appointments for doctor', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
@@ -120,17 +117,16 @@ describe('AppointmentsService', () => {
 
       const appointments: Appointment[] = [];
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findByDoctorId').mockReturnValue(appointments);
+      jest.spyOn(appointmentsRepository, 'findByDoctorId').mockResolvedValue(appointments);
 
       const result = await service.findAll(user);
       expect(result).toEqual(appointments);
-      expect(appointmentsRepository.findByDoctorId).toHaveBeenCalledWith('1');
+      expect(appointmentsRepository.findByDoctorId).toHaveBeenCalledWith(1);
     });
 
     it('should return appointments for patient', async () => {
       const user: SafeUser = {
-        id: '2',
+        id: 2,
         email: 'patient@example.com',
         name: 'Jane Doe',
         role: Role.PATIENT,
@@ -138,28 +134,27 @@ describe('AppointmentsService', () => {
 
       const appointments: Appointment[] = [];
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findByPatientId').mockReturnValue(appointments);
+      jest.spyOn(appointmentsRepository, 'findByPatientId').mockResolvedValue(appointments);
 
       const result = await service.findAll(user);
       expect(result).toEqual(appointments);
-      expect(appointmentsRepository.findByPatientId).toHaveBeenCalledWith('2');
+      expect(appointmentsRepository.findByPatientId).toHaveBeenCalledWith(2);
     });
   });
 
   describe('findOne', () => {
     it('should return appointment if user has access', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
       };
 
       const appointment: Appointment = {
-        id: '1',
-        doctorId: '1',
-        patientId: '2',
+        id: 1,
+        doctorId: 1,
+        patientId: 2,
         appointmentDate: '2026-06-01',
         time: '10:00 AM',
         reason: 'Checkup',
@@ -168,39 +163,37 @@ describe('AppointmentsService', () => {
         updatedAt: new Date(),
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(appointment);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(appointment);
 
-      const result = await service.findOne('1', user);
+      const result = await service.findOne(1, user);
       expect(result).toEqual(appointment);
     });
 
     it('should throw NotFoundException if appointment not found', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(undefined);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(null);
 
-      await expect(service.findOne('999', user)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(999, user)).rejects.toThrow(NotFoundException);
     });
 
     it('should throw ForbiddenException if user has no access', async () => {
       const user: SafeUser = {
-        id: '3',
+        id: 3,
         email: 'other@example.com',
         name: 'Other',
         role: Role.DOCTOR,
       };
 
       const appointment: Appointment = {
-        id: '1',
-        doctorId: '1',
-        patientId: '2',
+        id: 1,
+        doctorId: 1,
+        patientId: 2,
         appointmentDate: '2026-06-01',
         time: '10:00 AM',
         reason: 'Checkup',
@@ -209,17 +202,16 @@ describe('AppointmentsService', () => {
         updatedAt: new Date(),
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(appointment);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(appointment);
 
-      await expect(service.findOne('1', user)).rejects.toThrow(ForbiddenException);
+      await expect(service.findOne(1, user)).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('update', () => {
     it('should update appointment if user can manage it', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
@@ -230,9 +222,9 @@ describe('AppointmentsService', () => {
       };
 
       const appointment: Appointment = {
-        id: '1',
-        doctorId: '1',
-        patientId: '2',
+        id: 1,
+        doctorId: 1,
+        patientId: 2,
         appointmentDate: '2026-06-01',
         time: '10:00 AM',
         reason: 'Checkup',
@@ -241,18 +233,21 @@ describe('AppointmentsService', () => {
         updatedAt: new Date(),
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(appointment);
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'update').mockReturnValue(appointment);
+      const updatedAppointment: Appointment = {
+        ...appointment,
+        reason: 'Updated reason',
+      };
 
-      const result = await service.update('1', updateDto, user);
-      expect(result).toEqual(appointment);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(appointment);
+      jest.spyOn(appointmentsRepository, 'update').mockResolvedValue(updatedAppointment);
+
+      const result = await service.update(1, updateDto, user);
+      expect(result).toEqual(updatedAppointment);
     });
 
     it('should throw NotFoundException if appointment not found', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
@@ -262,26 +257,25 @@ describe('AppointmentsService', () => {
         reason: 'Updated reason',
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(undefined);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(null);
 
-      await expect(service.update('999', updateDto, user)).rejects.toThrow(NotFoundException);
+      await expect(service.update(999, updateDto, user)).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('remove', () => {
     it('should delete appointment if user can manage it', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
       };
 
       const appointment: Appointment = {
-        id: '1',
-        doctorId: '1',
-        patientId: '2',
+        id: 1,
+        doctorId: 1,
+        patientId: 2,
         appointmentDate: '2026-06-01',
         time: '10:00 AM',
         reason: 'Checkup',
@@ -290,26 +284,24 @@ describe('AppointmentsService', () => {
         updatedAt: new Date(),
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(appointment);
-      jest.spyOn(appointmentsRepository, 'delete').mockReturnValue(true);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(appointment);
+      jest.spyOn(appointmentsRepository, 'delete').mockResolvedValue(true);
 
-      const result = await service.remove('1', user);
+      const result = await service.remove(1, user);
       expect(result).toEqual({ deleted: true });
     });
 
     it('should throw NotFoundException if appointment not found', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
       };
 
-      // @ts-ignore
-      jest.spyOn(appointmentsRepository, 'findById').mockReturnValue(undefined);
+      jest.spyOn(appointmentsRepository, 'findById').mockResolvedValue(null);
 
-      await expect(service.remove('999', user)).rejects.toThrow(NotFoundException);
+      await expect(service.remove(999, user)).rejects.toThrow(NotFoundException);
     });
   });
 });

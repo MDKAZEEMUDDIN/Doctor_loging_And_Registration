@@ -4,7 +4,7 @@ import { UsersService } from '../../src/services/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '../../src/common/enums/role.enum';
-import { User } from '../../src/users/entities/user.entity';
+import { User } from '../../src/entities/user.entity';
 import * as bcrypt from 'bcrypt';
 
 jest.mock('bcrypt');
@@ -48,13 +48,12 @@ describe('AuthService', () => {
   describe('login', () => {
     it('should login successfully with valid credentials', async () => {
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         password: 'hashed_password',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
-        createdAt: new Date(),
       };
 
       const loginDto = { email: 'doctor@example.com', password: 'password123' };
@@ -72,7 +71,7 @@ describe('AuthService', () => {
 
     it('should throw UnauthorizedException if user not found', async () => {
       const loginDto = { email: 'notfound@example.com', password: 'password123' };
-      jest.spyOn(usersService, 'findByEmail').mockResolvedValue(undefined);
+      jest.spyOn(usersService, 'findByEmail').mockResolvedValue(null);
 
       await expect(service.login(loginDto, Role.DOCTOR)).rejects.toThrow(UnauthorizedException);
       await expect(service.login(loginDto, Role.DOCTOR)).rejects.toThrow('Invalid email or password');
@@ -80,12 +79,11 @@ describe('AuthService', () => {
 
     it('should throw UnauthorizedException if role does not match', async () => {
       const patient: User = {
-        id: '1',
+        id: 1,
         email: 'patient@example.com',
         password: 'hashed_password',
         name: 'Patient',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
       const loginDto = { email: 'patient@example.com', password: 'password123' };
@@ -97,13 +95,12 @@ describe('AuthService', () => {
 
     it('should throw UnauthorizedException if password is invalid', async () => {
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         password: 'hashed_password',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
-        createdAt: new Date(),
       };
 
       const loginDto = { email: 'doctor@example.com', password: 'wrong_password' };
@@ -125,16 +122,15 @@ describe('AuthService', () => {
       };
 
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'newdoctor@example.com',
         password: 'hashed_password',
         name: 'Dr. New',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
-        createdAt: new Date(),
       };
 
-      jest.spyOn(usersService, 'findByEmail').mockResolvedValue(undefined);
+      jest.spyOn(usersService, 'findByEmail').mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
       jest.spyOn(usersService, 'create').mockResolvedValue(user);
       jest.spyOn(jwtService, 'sign').mockReturnValue('jwt_token');
@@ -162,13 +158,12 @@ describe('AuthService', () => {
       };
 
       const existingUser: User = {
-        id: '1',
+        id: 1,
         email: 'existing@example.com',
         password: 'hashed_password',
         name: 'Dr. Existing',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
-        createdAt: new Date(),
       };
 
       jest.spyOn(usersService, 'findByEmail').mockResolvedValue(existingUser);
@@ -188,16 +183,15 @@ describe('AuthService', () => {
       };
 
       const user: User = {
-        id: '1',
+        id: 1,
         email: 'newpatient@example.com',
         password: 'hashed_password',
         name: 'Patient New',
         role: Role.PATIENT,
         dateOfBirth: '1990-01-01',
-        createdAt: new Date(),
       };
 
-      jest.spyOn(usersService, 'findByEmail').mockResolvedValue(undefined);
+      jest.spyOn(usersService, 'findByEmail').mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
       jest.spyOn(usersService, 'create').mockResolvedValue(user);
       jest.spyOn(jwtService, 'sign').mockReturnValue('jwt_token');
@@ -224,12 +218,11 @@ describe('AuthService', () => {
       };
 
       const existingUser: User = {
-        id: '1',
+        id: 1,
         email: 'existing@example.com',
         password: 'hashed_password',
         name: 'Patient Existing',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
       jest.spyOn(usersService, 'findByEmail').mockResolvedValue(existingUser);

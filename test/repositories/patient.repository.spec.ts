@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PatientRepository } from '../../src/repositories/patient.repository';
 import { UsersRepository } from '../../src/repositories/users.repository';
 import { Role } from '../../src/common/enums/role.enum';
-import { User } from '../../src/users/entities/user.entity';
+import { User } from '../../src/entities/user.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('PatientRepository', () => {
@@ -32,113 +32,107 @@ describe('PatientRepository', () => {
   });
 
   describe('findAll', () => {
-    it('should return all patients', () => {
+    it('should return all patients', async () => {
       const patients: User[] = [
         {
-          id: '1',
+          id: 1,
           email: 'patient1@example.com',
           password: 'hash',
           name: 'John Doe',
           role: Role.PATIENT,
-          createdAt: new Date(),
         },
         {
-          id: '2',
+          id: 2,
           email: 'patient2@example.com',
           password: 'hash',
           name: 'Jane Doe',
           role: Role.PATIENT,
-          createdAt: new Date(),
         },
       ];
 
-      jest.spyOn(usersRepository, 'findByRole').mockReturnValue(patients);
-      const result = repository.findAll();
+      jest.spyOn(usersRepository, 'findByRole').mockResolvedValue(patients);
+      const result = await repository.findAll();
       expect(result).toEqual(patients);
       expect(usersRepository.findByRole).toHaveBeenCalledWith(Role.PATIENT);
     });
 
-    it('should return empty array when no patients', () => {
-      jest.spyOn(usersRepository, 'findByRole').mockReturnValue([]);
-      const result = repository.findAll();
+    it('should return empty array when no patients', async () => {
+      jest.spyOn(usersRepository, 'findByRole').mockResolvedValue([]);
+      const result = await repository.findAll();
       expect(result).toEqual([]);
     });
   });
 
   describe('findById', () => {
-    it('should find patient by id', () => {
+    it('should find patient by id', async () => {
       const patient: User = {
-        id: '1',
+        id: 1,
         email: 'patient@example.com',
         password: 'hash',
         name: 'John Doe',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
-      jest.spyOn(usersRepository, 'findById').mockReturnValue(patient);
-      const result = repository.findById('1');
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(patient);
+      const result = await repository.findById(1);
       expect(result).toEqual(patient);
     });
 
-    it('should return undefined if user is not a patient', () => {
+    it('should return null if user is not a patient', async () => {
       const doctor: User = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         password: 'hash',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
-        createdAt: new Date(),
       };
 
-      jest.spyOn(usersRepository, 'findById').mockReturnValue(doctor);
-      const result = repository.findById('1');
-      expect(result).toBeUndefined();
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(doctor);
+      const result = await repository.findById(1);
+      expect(result).toBeNull();
     });
 
-    it('should return undefined if user not found', () => {
-      jest.spyOn(usersRepository, 'findById').mockReturnValue(undefined);
-      const result = repository.findById('999');
-      expect(result).toBeUndefined();
+    it('should return null if user not found', async () => {
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(null);
+      const result = await repository.findById(999);
+      expect(result).toBeNull();
     });
   });
 
   describe('findByIdOrFail', () => {
-    it('should return patient if found', () => {
+    it('should return patient if found', async () => {
       const patient: User = {
-        id: '1',
+        id: 1,
         email: 'patient@example.com',
         password: 'hash',
         name: 'John Doe',
         role: Role.PATIENT,
-        createdAt: new Date(),
       };
 
-      jest.spyOn(usersRepository, 'findById').mockReturnValue(patient);
-      const result = repository.findByIdOrFail('1');
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(patient);
+      const result = await repository.findByIdOrFail(1);
       expect(result).toEqual(patient);
     });
 
-    it('should throw NotFoundException if patient not found', () => {
-      jest.spyOn(usersRepository, 'findById').mockReturnValue(undefined);
-      expect(() => repository.findByIdOrFail('999')).toThrow(NotFoundException);
-      expect(() => repository.findByIdOrFail('999')).toThrow('Patient 999 not found');
+    it('should throw NotFoundException if patient not found', async () => {
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(null);
+      await expect(repository.findByIdOrFail(999)).rejects.toThrow(NotFoundException);
+      await expect(repository.findByIdOrFail(999)).rejects.toThrow('Patient 999 not found');
     });
 
-    it('should throw NotFoundException if user is not a patient', () => {
+    it('should throw NotFoundException if user is not a patient', async () => {
       const doctor: User = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         password: 'hash',
         name: 'Dr. Smith',
         role: Role.DOCTOR,
         specialty: 'Cardiology',
-        createdAt: new Date(),
       };
 
-      jest.spyOn(usersRepository, 'findById').mockReturnValue(doctor);
-      expect(() => repository.findByIdOrFail('1')).toThrow(NotFoundException);
+      jest.spyOn(usersRepository, 'findById').mockResolvedValue(doctor);
+      await expect(repository.findByIdOrFail(1)).rejects.toThrow(NotFoundException);
     });
   });
 });

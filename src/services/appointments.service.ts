@@ -8,11 +8,11 @@ import {
 } from '@nestjs/common';
 import { AppointmentStatus } from '../common/enums/appointment-status.enum';
 import { Role } from '../common/enums/role.enum';
-import { SafeUser } from '../users/entities/user.entity';
+import { SafeUser } from '../entities/user.entity';
 import { UsersService } from '../services/users.service';
 import { CreateAppointmentDto } from '../appointments/dto/create-appointment.dto';
 import { UpdateAppointmentDto } from '../appointments/dto/update-appointment.dto';
-import { Appointment } from '../appointments/entities/appointment.entity';
+import { Appointment } from '../entities/appointment.entity';
 import { AppointmentsRepository } from '../repositories/appointments.repository';
 
 @Injectable()
@@ -26,9 +26,7 @@ export class AppointmentsService {
     await this.validateParticipants(dto.doctorId, dto.patientId);
     this.assertCanManage(dto.doctorId, dto.patientId, user);
 
-    const now = new Date();
-    const appointment: Appointment = {
-      id: String(this.appointmentsRepository.findAll().length + 1),
+    return await this.appointmentsRepository.create({
       doctorId: dto.doctorId,
       patientId: dto.patientId,
       appointmentDate: dto.appointmentDate,
@@ -36,55 +34,53 @@ export class AppointmentsService {
       reason: dto.reason,
       status:
         (dto.status as AppointmentStatus) || AppointmentStatus.SCHEDULED,
-      createdAt: now,
-      updatedAt: now,
-    };
-    return this.appointmentsRepository.create(appointment);
+    });
   }
 
   async findAll(user: SafeUser): Promise<Appointment[]> {
     if (user.role === Role.DOCTOR) {
-      return this.appointmentsRepository.findByDoctorId(user.id);
+      return await this.appointmentsRepository.findByDoctorId(user.id);
     }
-    return this.appointmentsRepository.findByPatientId(user.id);
+    return await this.appointmentsRepository.findByPatientId(user.id);
   }
 
-  async findOne(id: string, user: SafeUser): Promise<Appointment> {
+  async findOne(id: number, user: SafeUser): Promise<Appointment> {
     const appointment = await this.getByIdOrFail(id);
     this.assertCanAccess(appointment, user);
     return appointment;
   }
 
   async update(
-    id: string,
+    id: number,
     dto: UpdateAppointmentDto,
     user: SafeUser,
   ): Promise<Appointment> {
     const appointment = await this.getByIdOrFail(id);
     this.assertCanManage(appointment.doctorId, appointment.patientId, user);
 
-    const updated = this.appointmentsRepository.update(id, dto);
+    const updated = await this.appointmentsRepository.update(id, dto);
     if (!updated) {
       throw new NotFoundException(`Appointment ${id} not found`);
     }
     return updated;
   }
 
-  async remove(id: string, user: SafeUser): Promise<{ deleted: boolean }> {
+  async remove(id: number, user: SafeUser): Promise<{ deleted: boolean }> {
     const appointment = await this.getByIdOrFail(id);
     this.assertCanManage(appointment.doctorId, appointment.patientId, user);
-    return { deleted: this.appointmentsRepository.delete(id) };
+    const deleted = await this.appointmentsRepository.delete(id);
+    return { deleted };
   }
 
-  private async getByIdOrFail(id: string): Promise<Appointment> {
-    const appointment = this.appointmentsRepository.findById(id);
+  private async getByIdOrFail(id: number): Promise<Appointment> {
+    const appointment = await this.appointmentsRepository.findById(id);
     if (!appointment) {
       throw new NotFoundException(`Appointment ${id} not found`);
     }
     return appointment;
   }
 
-  private async validateParticipants(doctorId: string, patientId: string) {
+  private async validateParticipants(doctorId: number, patientId: number) {
     const doctor = await this.usersService.findById(doctorId);
     const patient = await this.usersService.findById(patientId);
     if (!doctor || doctor.role !== Role.DOCTOR) {
@@ -106,8 +102,8 @@ export class AppointmentsService {
   }
 
   private assertCanManage(
-    doctorId: string,
-    patientId: string,
+    doctorId: number,
+    patientId: number,
     user: SafeUser,
   ) {
     const allowed =

@@ -1,41 +1,37 @@
 /**
- * Repository: UsersRepository — in-memory user data access.
+ * Repository: UsersRepository — TypeORM user data access.
  */
 import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { Role } from '../common/enums/role.enum';
-import { User } from '../users/entities/user.entity';
+import { User } from '../entities/user.entity';
 
 @Injectable()
 export class UsersRepository {
-  private users: User[] = [];
+  constructor(
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+  ) {}
 
-  setUsers(users: User[]): void {
-    this.users = users;
+  async findAll(): Promise<User[]> {
+    return await this.userRepository.find();
   }
 
-  findAll(): User[] {
-    return [...this.users];
+  async findByEmail(email: string): Promise<User | null> {
+    return await this.userRepository.findOneBy({ email });
   }
 
-  findByEmail(email: string): User | undefined {
-    return this.users.find((u) => u.email === email);
+  async findById(id: number): Promise<User | null> {
+    return await this.userRepository.findOneBy({ id });
   }
 
-  findById(id: string): User | undefined {
-    return this.users.find((u) => u.id === id);
+  async findByRole(role: Role): Promise<User[]> {
+    return await this.userRepository.findBy({ role });
   }
 
-  findByRole(role: Role): User[] {
-    return this.users.filter((u) => u.role === role);
-  }
-
-  create(user: Omit<User, 'id' | 'createdAt'>): User {
-    const newUser: User = {
-      ...user,
-      id: String(this.users.length + 1),
-      createdAt: new Date(),
-    };
-    this.users.push(newUser);
-    return newUser;
+  async create(user: Omit<User, 'id' | 'createdAt'>): Promise<User> {
+    const newUser = this.userRepository.create(user);
+    return await this.userRepository.save(newUser);
   }
 }

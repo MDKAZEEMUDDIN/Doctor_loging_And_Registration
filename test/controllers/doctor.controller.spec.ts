@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DoctorController } from '../../src/controllers/doctor.controller';
 import { DoctorService } from '../../src/services/doctor.service';
-import { SafeUser } from '../../src/users/entities/user.entity';
+import { SafeUser } from '../../src/entities/user.entity';
 import { Role } from '../../src/common/enums/role.enum';
 
 describe('DoctorController', () => {
@@ -32,7 +32,7 @@ describe('DoctorController', () => {
   describe('getProfile', () => {
     it('should return doctor profile and appointments', async () => {
       const user: SafeUser = {
-        id: '1',
+        id: 1,
         email: 'doctor@example.com',
         name: 'Dr. Smith',
         role: Role.DOCTOR,

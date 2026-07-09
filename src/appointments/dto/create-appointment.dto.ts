@@ -5,21 +5,22 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   MinLength,
 } from 'class-validator';
 
 export class CreateAppointmentDto {
-  @ApiProperty({ example: '1', description: 'Doctor user id' })
-  @IsString()
+  @ApiProperty({ example: 1, description: 'Doctor user id' })
+  @IsNumber()
   @IsNotEmpty()
-  doctorId!: string;
+  doctorId!: number;
 
-  @ApiProperty({ example: '2', description: 'Patient user id' })
-  @IsString()
+  @ApiProperty({ example: 2, description: 'Patient user id' })
+  @IsNumber()
   @IsNotEmpty()
-  patientId!: string;
+  patientId!: number;
 
   @ApiProperty({ example: '2026-06-01' })
   @IsDateString()
