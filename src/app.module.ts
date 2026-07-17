@@ -29,6 +29,7 @@ import { Appointment } from './entities/appointment.entity';
         autoLoadEntities: true,  
         entities: [User, Appointment],
         synchronize: true, // Auto-creates tables (use only in development!)
+        // WARNING: NEVER set dropSchema: true in production or for normal use! It will DELETE ALL DATA!
         logging: false,
       }),
       inject: [ConfigService],

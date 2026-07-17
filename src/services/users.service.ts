@@ -2,7 +2,6 @@
  * Service: UsersService — user business logic (uses UsersRepository).
  */
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
 import { Role } from '../common/enums/role.enum';
 import { SafeUser, User } from '../entities/user.entity';
 import { UsersRepository } from '../repositories/users.repository';
@@ -21,12 +20,9 @@ export class UsersService implements OnModuleInit {
       return;
     }
 
-    const doctorHash = await bcrypt.hash('doctor123', 10);
-    const patientHash = await bcrypt.hash('patient123', 10);
-
     await this.usersRepository.create({
       email: 'dr.smith@clinic.com',
-      password: doctorHash,
+      password: 'doctor123',
       name: 'Dr. John Smith',
       role: Role.DOCTOR,
       specialty: 'Cardiology',
@@ -34,7 +30,7 @@ export class UsersService implements OnModuleInit {
 
     await this.usersRepository.create({
       email: 'jane.doe@email.com',
-      password: patientHash,
+      password: 'patient123',
       name: 'Jane Doe',
       role: Role.PATIENT,
       dateOfBirth: '1990-05-15',

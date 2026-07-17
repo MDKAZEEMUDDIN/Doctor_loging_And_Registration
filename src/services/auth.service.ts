@@ -7,7 +7,6 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
 import { Role } from '../common/enums/role.enum';
 import { User } from '../entities/user.entity';
 import { UsersService } from '../services/users.service';
@@ -28,7 +27,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const valid = await bcrypt.compare(dto.password, user.password);
+    const valid = dto.password === user.password;
     if (!valid) {
       throw new UnauthorizedException('Invalid email or password');
     }
@@ -38,10 +37,9 @@ export class AuthService {
 
   async registerDoctor(dto: RegisterDoctorDto) {
     await this.ensureEmailAvailable(dto.email);
-    const hash = await bcrypt.hash(dto.password, 10);
     const user = await this.usersService.create({
       email: dto.email,
-      password: hash,
+      password: dto.password,
       name: dto.name,
       role: Role.DOCTOR,
       specialty: dto.specialty,
@@ -51,10 +49,9 @@ export class AuthService {
 
   async registerPatient(dto: RegisterPatientDto) {
     await this.ensureEmailAvailable(dto.email);
-    const hash = await bcrypt.hash(dto.password, 10);
     const user = await this.usersService.create({
       email: dto.email,
-      password: hash,
+      password: dto.password,
       name: dto.name,
       role: Role.PATIENT,
       dateOfBirth: dto.dateOfBirth,
