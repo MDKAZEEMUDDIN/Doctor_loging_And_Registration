@@ -6,8 +6,13 @@ import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '../../src/common/enums/role.enum';
 import { User } from '../../src/users/entities/user.entity';
 import * as bcrypt from 'bcrypt';
+const mockedHash = bcrypt.hash as jest.Mock;
+const mockedCompare = bcrypt.compare as jest.Mock;
 
-jest.mock('bcrypt');
+jest.mock('bcrypt', () => ({
+  hash: jest.fn(),
+  compare: jest.fn(),
+}));
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -60,7 +65,7 @@ describe('AuthService', () => {
       const loginDto = { email: 'doctor@example.com', password: 'password123' };
 
       jest.spyOn(usersService, 'findByEmail').mockResolvedValue(user);
-      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      mockedCompare.mockResolvedValue(true);
       jest.spyOn(jwtService, 'sign').mockReturnValue('jwt_token');
       jest.spyOn(usersService, 'sanitize').mockReturnValue({ id: user.id, email: user.email, name: user.name, role: user.role });
 
@@ -109,7 +114,7 @@ describe('AuthService', () => {
       const loginDto = { email: 'doctor@example.com', password: 'wrong_password' };
 
       jest.spyOn(usersService, 'findByEmail').mockResolvedValue(user);
-      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+      mockedCompare.mockResolvedValue(false);
 
       await expect(service.login(loginDto, Role.DOCTOR)).rejects.toThrow(UnauthorizedException);
     });
@@ -135,7 +140,7 @@ describe('AuthService', () => {
       };
 
       jest.spyOn(usersService, 'findByEmail').mockResolvedValue(undefined);
-      (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
+      mockedHash.mockResolvedValue('hashed_password');
       jest.spyOn(usersService, 'create').mockResolvedValue(user);
       jest.spyOn(jwtService, 'sign').mockReturnValue('jwt_token');
       jest.spyOn(usersService, 'sanitize').mockReturnValue({ id: user.id, email: user.email, name: user.name, role: user.role });
@@ -198,7 +203,7 @@ describe('AuthService', () => {
       };
 
       jest.spyOn(usersService, 'findByEmail').mockResolvedValue(undefined);
-      (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
+      mockedHash.mockResolvedValue('hashed_password');
       jest.spyOn(usersService, 'create').mockResolvedValue(user);
       jest.spyOn(jwtService, 'sign').mockReturnValue('jwt_token');
       jest.spyOn(usersService, 'sanitize').mockReturnValue({ id: user.id, email: user.email, name: user.name, role: user.role });
